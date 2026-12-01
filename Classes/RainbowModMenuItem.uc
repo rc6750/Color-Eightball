@@ -10,6 +10,6 @@ function Execute()
 
 defaultproperties
 {
-     MenuCaption="&Color Eightball Launcher Setup v1.06"
-     MenuHelp="Configure the Color Eightball Launcher (v1.06)."
+     MenuCaption="&Color Eightball Launcher Setup v1.09"
+     MenuHelp="Configure Color Eightball and Rainbow Arena controls (v1.09)."
 }

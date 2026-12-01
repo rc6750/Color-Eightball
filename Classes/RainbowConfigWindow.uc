@@ -3,7 +3,7 @@
 //=============================================================================
 class RainbowConfigWindow expands UWindowFramedWindow;
 
-const VERSION = "1.08";
+const VERSION = "1.09";
 
 function BeginPlay()
 {
@@ -21,7 +21,7 @@ bSizable = False;
 function Created()
 {
 	Super.Created();
-	SetSize(240, 155);
+	SetSize(430, 380);
 	WinLeft = (Root.WinWidth - WinWidth) / 2;
 	WinTop = (Root.WinHeight - WinHeight) / 2;
 }

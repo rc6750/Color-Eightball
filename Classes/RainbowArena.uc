@@ -26,8 +26,17 @@ function SetGlobalRainbowTestMode(PlayerPawn Sender, int RequestedMode, string M
 		Sender.ClientMessage("Rainbow test: everyone fires " $ ModeName $ " only. Press " $ ShortcutName $ " again for random.");
 }
 
+function bool HandleRainbowPoolMutate(string MutateString, PlayerPawn Sender)
+{
+	// v1.09: one shared handler (Color_Eightball.HandlePoolMutate) for both mutators.
+	return class'Rainbow.Color_Eightball'.static.HandlePoolMutate(MutateString, Sender, Level.NetMode == NM_Standalone);
+}
+
 function Mutate(string MutateString, PlayerPawn Sender)
 {
+	if (HandleRainbowPoolMutate(MutateString, Sender))
+		return;
+
 	if (MutateString ~= "RainbowBlue")
 	{
 		SetGlobalRainbowTestMode(Sender, 1, "blue", "Home");

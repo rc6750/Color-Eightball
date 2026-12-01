@@ -142,6 +142,19 @@ var Actor LockedTarget, NewTarget, OldTarget;
 var() globalconfig bool bRedeemer;
 var() globalconfig bool bRandomizeLoadedRockets;
 var() globalconfig bool bLogRainbowKillMessages;
+// Shared arena pool. This is consulted only when no temporary test override
+// is active, so bots and players always use the same allowed projectiles.
+// v1.09: an admin's choice is saved to the server's ini, so it lasts across
+// maps and restarts until changed ("Full Rainbow" turns everything back on).
+var() globalconfig bool bEnableBlue;
+var() globalconfig bool bEnableGreen;
+var() globalconfig bool bEnableGold;
+var() globalconfig bool bEnableGrey;
+var() globalconfig bool bEnablePurple;
+var() globalconfig bool bEnableLava;
+var() globalconfig bool bEnableTeleport;
+var() globalconfig bool bEnableBlackHole;
+var() globalconfig bool bEnableRedeemer;
 // Shared, runtime-only test selection.  Zero retains normal random fire.
 // Mutators change the class default, so every launcher (including bots') reads
 // the same selection at the moment it fires.
@@ -178,6 +191,284 @@ static function int ToggleGlobalTestProjectileMode(int RequestedMode)
 static function ResetGlobalTestProjectileMode()
 {
 	default.GlobalTestProjectileMode = TESTMODE_Random;
+}
+
+static function bool IsProjectileEnabled(int ProjectileMode)
+{
+	switch (ProjectileMode)
+	{
+		case TESTMODE_Blue:      return default.bEnableBlue;
+		case TESTMODE_Green:     return default.bEnableGreen;
+		case TESTMODE_Gold:      return default.bEnableGold;
+		case TESTMODE_Grey:      return default.bEnableGrey;
+		case TESTMODE_Purple:    return default.bEnablePurple;
+		case TESTMODE_Lava:      return default.bEnableLava;
+		case TESTMODE_Teleport:  return default.bEnableTeleport;
+		case TESTMODE_BlackHole: return default.bEnableBlackHole;
+		case TESTMODE_Redeemer:  return default.bEnableRedeemer && default.bRedeemer;
+	}
+
+	return false;
+}
+
+static function SetProjectileEnabled(int ProjectileMode, bool bEnabled)
+{
+	if (ProjectileMode == TESTMODE_Blue)
+		default.bEnableBlue = bEnabled;
+	else if (ProjectileMode == TESTMODE_Green)
+		default.bEnableGreen = bEnabled;
+	else if (ProjectileMode == TESTMODE_Gold)
+		default.bEnableGold = bEnabled;
+	else if (ProjectileMode == TESTMODE_Grey)
+		default.bEnableGrey = bEnabled;
+	else if (ProjectileMode == TESTMODE_Purple)
+		default.bEnablePurple = bEnabled;
+	else if (ProjectileMode == TESTMODE_Lava)
+		default.bEnableLava = bEnabled;
+	else if (ProjectileMode == TESTMODE_Teleport)
+		default.bEnableTeleport = bEnabled;
+	else if (ProjectileMode == TESTMODE_BlackHole)
+		default.bEnableBlackHole = bEnabled;
+	else if (ProjectileMode == TESTMODE_Redeemer)
+		default.bEnableRedeemer = bEnabled;
+}
+
+static function ResetProjectilePool()
+{
+	default.bEnableBlue = true;
+	default.bEnableGreen = true;
+	default.bEnableGold = true;
+	default.bEnableGrey = true;
+	default.bEnablePurple = true;
+	default.bEnableLava = true;
+	default.bEnableTeleport = true;
+	default.bEnableBlackHole = true;
+	default.bEnableRedeemer = true;
+}
+
+static function int GetEnabledProjectileCount()
+{
+	local int ProjectileMode;
+	local int Count;
+
+	for (ProjectileMode = TESTMODE_Blue; ProjectileMode <= TESTMODE_Redeemer; ProjectileMode++)
+		if (IsProjectileEnabled(ProjectileMode))
+			Count++;
+
+	return Count;
+}
+
+static function int GetProjectileModeByName(string ProjectileName)
+{
+	if (ProjectileName ~= "Blue") return TESTMODE_Blue;
+	if (ProjectileName ~= "Green" || ProjectileName ~= "Disintegrate" || ProjectileName ~= "DisintegrateArena") return TESTMODE_Green;
+	if (ProjectileName ~= "Gold" || ProjectileName ~= "Fat" || ProjectileName ~= "FatArena") return TESTMODE_Gold;
+	if (ProjectileName ~= "Grey" || ProjectileName ~= "Freeze" || ProjectileName ~= "FreezeArena") return TESTMODE_Grey;
+	if (ProjectileName ~= "Purple") return TESTMODE_Purple;
+	if (ProjectileName ~= "Lava" || ProjectileName ~= "LavaArena") return TESTMODE_Lava;
+	if (ProjectileName ~= "Teleport" || ProjectileName ~= "TeleportArena") return TESTMODE_Teleport;
+	if (ProjectileName ~= "BlackHole" || ProjectileName ~= "BlackHoleArena") return TESTMODE_BlackHole;
+	if (ProjectileName ~= "Redeemer" || ProjectileName ~= "RedeemerArena") return TESTMODE_Redeemer;
+	return TESTMODE_Random;
+}
+
+static function string DescribeProjectilePool()
+{
+	local string Result;
+
+	if (IsProjectileEnabled(TESTMODE_Blue))      Result = Result $ "Blue ";
+	if (IsProjectileEnabled(TESTMODE_Green))     Result = Result $ "Green ";
+	if (IsProjectileEnabled(TESTMODE_Gold))      Result = Result $ "Gold ";
+	if (IsProjectileEnabled(TESTMODE_Grey))      Result = Result $ "Freeze ";
+	if (IsProjectileEnabled(TESTMODE_Purple))    Result = Result $ "Purple ";
+	if (IsProjectileEnabled(TESTMODE_Lava))      Result = Result $ "Lava ";
+	if (IsProjectileEnabled(TESTMODE_Teleport))  Result = Result $ "Teleport ";
+	if (IsProjectileEnabled(TESTMODE_BlackHole)) Result = Result $ "BlackHole ";
+	if (IsProjectileEnabled(TESTMODE_Redeemer))  Result = Result $ "Redeemer ";
+
+	return "Rainbow pool: " $ Result;
+}
+
+static function bool ApplyProjectilePreset(string PresetName)
+{
+	local int ProjectileMode;
+
+	ResetGlobalTestProjectileMode();
+
+	if (PresetName ~= "Rainbow" || PresetName ~= "RainbowArena" || PresetName ~= "All")
+	{
+		ResetProjectilePool();
+		return true;
+	}
+
+	ProjectileMode = GetProjectileModeByName(PresetName);
+	if (ProjectileMode == TESTMODE_Random)
+		return false;
+
+	ResetProjectilePool();
+	for (ProjectileMode = TESTMODE_Blue; ProjectileMode <= TESTMODE_Redeemer; ProjectileMode++)
+		SetProjectileEnabled(ProjectileMode, false);
+
+	ProjectileMode = GetProjectileModeByName(PresetName);
+	SetProjectileEnabled(ProjectileMode, true);
+	return true;
+}
+
+// v1.09: the pool commands live here once; RainbowArena and RainbowRocket both
+// call HandlePoolMutate.  Returns true when the command was handled here.
+static function string PoolNameList()
+{
+	return "Blue, Green/Disintegrate, Gold/Fat, Freeze, Purple, Lava, Teleport, BlackHole, Redeemer";
+}
+
+// Sets the pool to exactly the listed projectiles (comma separated).
+// Returns how many were listed, 0 for an empty list, -1 for an unknown name,
+// -2 when Redeemer is listed but Redeemers are switched off in the settings.
+static function int ApplyProjectileList(string List)
+{
+	local string Item;
+	local int Comma;
+	local int ProjectileMode;
+	local int Wanted;   // one bit per projectile mode
+	local int Count;
+
+	while (List != "")
+	{
+		Comma = InStr(List, ",");
+		if (Comma < 0)
+		{
+			Item = List;
+			List = "";
+		}
+		else
+		{
+			Item = Left(List, Comma);
+			List = Mid(List, Comma + 1);
+		}
+		if (Item != "")
+		{
+			ProjectileMode = GetProjectileModeByName(Item);
+			if (ProjectileMode == TESTMODE_Random)
+				return -1;
+			if (ProjectileMode == TESTMODE_Redeemer && !default.bRedeemer)
+				return -2;
+			Wanted = Wanted | (1 << ProjectileMode);
+			Count++;
+		}
+	}
+
+	if (Count == 0)
+		return 0;
+
+	ResetGlobalTestProjectileMode();
+	for (ProjectileMode = TESTMODE_Blue; ProjectileMode <= TESTMODE_Redeemer; ProjectileMode++)
+		SetProjectileEnabled(ProjectileMode, (Wanted & (1 << ProjectileMode)) != 0);
+	return Count;
+}
+
+static function bool HandlePoolMutate(string MutateString, PlayerPawn Sender, bool bStandalone)
+{
+	local int ProjectileMode;
+	local int Result;
+	local string ProjectileName;
+
+	if (!(Left(MutateString, 7) ~= "Rainbow"))
+		return false;
+
+	// Anyone may look at the pool; only changing it needs an admin online.
+	if (MutateString ~= "RainbowStatus")
+	{
+		if (Sender != None)
+			Sender.ClientMessage(DescribeProjectilePool());
+		return true;
+	}
+
+	if (Sender == None || (!Sender.bAdmin && !bStandalone))
+	{
+		if (Sender != None)
+			Sender.ClientMessage("Rainbow arena controls require server administrator access.");
+		return true;
+	}
+
+	if (Left(MutateString, 11) ~= "RainbowPool")
+	{
+		Result = ApplyProjectileList(Mid(MutateString, 11));
+		if (Result == -2)
+			Sender.ClientMessage("Rainbow arena: Redeemers are switched off in the launcher settings, so the Redeemer cannot be in the pool.");
+		else if (Result <= 0)
+			Sender.ClientMessage("Rainbow arena: no pool set. Use names from: " $ PoolNameList());
+		else
+		{
+			class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
+			Sender.ClientMessage("Rainbow arena (everyone): " $ DescribeProjectilePool());
+		}
+		return true;
+	}
+
+	if (Left(MutateString, 13) ~= "RainbowPreset")
+	{
+		ProjectileName = Mid(MutateString, 13);
+		if (GetProjectileModeByName(ProjectileName) == TESTMODE_Redeemer && !default.bRedeemer)
+		{
+			Sender.ClientMessage("Rainbow arena: Redeemers are switched off in the launcher settings, so there is no Redeemer arena.");
+			return true;
+		}
+		if (!ApplyProjectilePreset(ProjectileName))
+		{
+			Sender.ClientMessage("Rainbow arena: unknown preset '" $ ProjectileName $ "'. Use Rainbow or one of: " $ PoolNameList());
+			return true;
+		}
+		class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
+		Sender.ClientMessage("Rainbow arena: " $ ProjectileName $ " preset enabled for everyone.");
+		return true;
+	}
+
+	if (Left(MutateString, 13) ~= "RainbowEnable")
+	{
+		ProjectileName = Mid(MutateString, 13);
+		ProjectileMode = GetProjectileModeByName(ProjectileName);
+		if (ProjectileMode == TESTMODE_Random)
+		{
+			Sender.ClientMessage("Rainbow arena: unknown projectile '" $ ProjectileName $ "'. Use one of: " $ PoolNameList());
+			return true;
+		}
+		if (ProjectileMode == TESTMODE_Redeemer && !default.bRedeemer)
+		{
+			Sender.ClientMessage("Rainbow arena: Redeemers are switched off in the launcher settings.");
+			return true;
+		}
+
+		ResetGlobalTestProjectileMode();
+		SetProjectileEnabled(ProjectileMode, true);
+		class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
+		Sender.ClientMessage("Rainbow arena: " $ ProjectileName $ " enabled for everyone.");
+		return true;
+	}
+
+	if (Left(MutateString, 14) ~= "RainbowDisable")
+	{
+		ProjectileName = Mid(MutateString, 14);
+		ProjectileMode = GetProjectileModeByName(ProjectileName);
+		if (ProjectileMode == TESTMODE_Random)
+		{
+			Sender.ClientMessage("Rainbow arena: unknown projectile '" $ ProjectileName $ "'. Use one of: " $ PoolNameList());
+			return true;
+		}
+		if (IsProjectileEnabled(ProjectileMode) && GetEnabledProjectileCount() <= 1)
+		{
+			Sender.ClientMessage("Rainbow arena: at least one projectile must remain enabled.");
+			return true;
+		}
+
+		ResetGlobalTestProjectileMode();
+		SetProjectileEnabled(ProjectileMode, false);
+		class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
+		Sender.ClientMessage("Rainbow arena: " $ ProjectileName $ " disabled for everyone.");
+		return true;
+	}
+
+	// Other Rainbow commands (the one-colour test hotkeys) are handled by the mutator.
+	return false;
 }
 
 function setHand(float Hand)
@@ -927,6 +1218,7 @@ state FireRockets
 	function class<Projectile> PickRainbowProjectile()
 	{
 		local int Choice;
+		local int ProjectileMode;
 
 		switch (default.GlobalTestProjectileMode)
 		{
@@ -941,23 +1233,32 @@ state FireRockets
 			case TESTMODE_Redeemer:  return class'Rainbow.RedProj';
 		}
 
-		if ( bRedeemer )
-			Choice = Rand(9);
-		else
-			Choice = Rand(8);
-
-		switch (Choice)
-		{
-			case 0: return class'Rainbow.BlueProj';
-			case 1: return class'Rainbow.GreenProj';
-			case 2: return class'Rainbow.GoldProj';
-			case 3: return class'Rainbow.GreyProj';
-			case 4: return class'Rainbow.PurpleProj';
-			case 5: return class'Rainbow.LavaProj';
-			case 6: return class'Rainbow.RandomTeleportProj';
-			case 7: return class'Rainbow.BlackHoleProj';
-			case 8: return class'Rainbow.RedProj';
-		}
+		Choice = class'Rainbow.Color_Eightball'.static.GetEnabledProjectileCount();
+		// A manually edited config could disable everything.  Never leave the
+		// launcher without a valid projectile class in that case.
+		if (Choice <= 0)
+			return class'Rainbow.BlueProj';
+		Choice = Rand(Choice);
+		for (ProjectileMode = TESTMODE_Blue; ProjectileMode <= TESTMODE_Redeemer; ProjectileMode++)
+			if (class'Rainbow.Color_Eightball'.static.IsProjectileEnabled(ProjectileMode))
+			{
+				if (Choice == 0)
+				{
+					switch (ProjectileMode)
+					{
+						case TESTMODE_Blue:      return class'Rainbow.BlueProj';
+						case TESTMODE_Green:     return class'Rainbow.GreenProj';
+						case TESTMODE_Gold:      return class'Rainbow.GoldProj';
+						case TESTMODE_Grey:      return class'Rainbow.GreyProj';
+						case TESTMODE_Purple:    return class'Rainbow.PurpleProj';
+						case TESTMODE_Lava:      return class'Rainbow.LavaProj';
+						case TESTMODE_Teleport:  return class'Rainbow.RandomTeleportProj';
+						case TESTMODE_BlackHole: return class'Rainbow.BlackHoleProj';
+						case TESTMODE_Redeemer:  return class'Rainbow.RedProj';
+					}
+				}
+				Choice--;
+			}
 
 		return class'Rainbow.BlueProj';
 	}
@@ -1130,6 +1431,15 @@ defaultproperties
      bRedeemer=True	
      bRandomizeLoadedRockets=True
      bLogRainbowKillMessages=True
+     bEnableBlue=True
+     bEnableGreen=True
+     bEnableGold=True
+     bEnableGrey=True
+     bEnablePurple=True
+     bEnableLava=True
+     bEnableTeleport=True
+     bEnableBlackHole=True
+     bEnableRedeemer=True
      FiringSpeed=1.000000
      FireOffset=(X=10.000000,Y=-5.000000,Z=-8.800000)
      AltProjectileClass=Class'Rainbow.Color_Grenade'
