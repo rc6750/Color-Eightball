@@ -15,7 +15,7 @@ Black Hole Projectile - This will launch and spawn a black hole for pure chaos.
 
 There is a menu setting to flag redeemer on and off.
 
-Since v1.09 a server admin can choose which projectiles the launcher fires, for everyone: from the settings menu (presets such as Lava Arena or Freeze Arena, or tick the ones you want and press Apply to Server), or with mutate commands: RainbowStatus (anyone), RainbowPreset<Name>, RainbowPool<Name,Name,...>, RainbowEnable<Name>, RainbowDisable<Name>. The choice is saved on the server until changed; Full Rainbow turns everything back on.
+Since v1.09 a server admin can choose which projectiles the launcher fires, for everyone: from the settings menu (presets such as Lava Arena or Freeze Arena, or tick the ones you want and press Apply to Server or Finished), or with mutate commands: RainbowStatus (anyone), RainbowPreset<Name>, RainbowPool<Name,Name,...>, RainbowEnable<Name>, RainbowDisable<Name>. The choice is saved on the server until changed; Full Rainbow turns everything back on.
 
 
 Originally built by me (as Bog_Wraith) back in 2000, I released it GitHub in 2017. 

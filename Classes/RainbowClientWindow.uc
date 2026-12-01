@@ -25,6 +25,8 @@ var UWindowSmallButton RedeemerPresetButton;
 var UWindowSmallButton ApplyPoolButton;
 var UWindowSmallButton StatusButton;
 var UWindowSmallCloseButton CloseButton;
+// v1.09: a checkbox in the arena pool changed since it was last sent; Finished sends it.
+var bool bPoolChanged;
 
 function Created()
 
@@ -115,6 +117,7 @@ function SetArenaChecks(bool bBlue, bool bGreen, bool bGold, bool bFreeze, bool 
 	ArenaTeleport.bChecked = bTeleport;
 	ArenaBlackHole.bChecked = bBlackHole;
 	ArenaRedeemer.bChecked = bRedeemer;
+	bPoolChanged = false;  // a preset is sent the moment it is clicked
 }
 
 function ApplyArenaPool()
@@ -138,6 +141,7 @@ function ApplyArenaPool()
 		return;
 	}
 	SendRainbowMutate("RainbowPool" $ Mid(List, 1));
+	bPoolChanged = false;
 }
 
 function Notify(UWindowDialogControl C, byte E)
@@ -153,6 +157,17 @@ function Notify(UWindowDialogControl C, byte E)
 				case RandomizeLoadedRockets:
 					class'Color_Eightball'.default.bRandomizeLoadedRockets=RandomizeLoadedRockets.bChecked;
 					class'Color_Eightball'.static.StaticSaveConfig();
+					break;
+				case ArenaBlue:
+				case ArenaGreen:
+				case ArenaGold:
+				case ArenaFreeze:
+				case ArenaPurple:
+				case ArenaLava:
+				case ArenaTeleport:
+				case ArenaBlackHole:
+				case ArenaRedeemer:
+					bPoolChanged = true;
 					break;
 				}
 			break;
@@ -197,6 +212,9 @@ function Notify(UWindowDialogControl C, byte E)
 					SendRainbowMutate("RainbowStatus");
 					break;
 				case CloseButton:
+					// v1.09: Finished also sends the arena pool, if a checkbox was changed and not yet sent.
+					if (bPoolChanged)
+						ApplyArenaPool();
 					class'Color_Eightball'.default.bRedeemer=Redeemers.bChecked;
 					class'Color_Eightball'.default.bRandomizeLoadedRockets=RandomizeLoadedRockets.bChecked;
 					class'Color_Eightball'.static.StaticSaveConfig();
