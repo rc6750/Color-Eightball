@@ -1,0 +1,7 @@
+update rainbow.int with correct version (including int file and RainbowConfigWindow)
+Important - recompile
+move rainbow.int to System
+open umod wizard
+load Rainbow.uproj
+Update version
+generate umod

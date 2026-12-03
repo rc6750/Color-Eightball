@@ -1,0 +1,6 @@
+*.uc text eol=crlf
+*.UC text eol=crlf
+*.int text eol=crlf
+*.txt text eol=crlf
+*.uproj text eol=crlf
+*.md text eol=crlf
