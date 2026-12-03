@@ -9,9 +9,20 @@ var PlayerReplicationInfo LastKillerPRI;
 var PlayerReplicationInfo LastVictimPRI;
 var int LastEffect;
 var float LastSendTime;
-var PlayerReplicationInfo LastMultiKillerPRI;
-var float LastMultiKillTime;
-var int MultiKillLevel;
+// v1.09: the last death by a Color Eightball damage type (from the mutator's
+// PreventDeath), so the stock kill line can be hidden only for real kills.
+var PlayerReplicationInfo LastDeathPRI;
+var float LastDeathTime;
+// v1.09: set only while a disintegrate goo splash (GreenSplash) does its damage.
+// Its damage is the stock 'Corroded', so deaths are matched by the shooter.
+var PlayerReplicationInfo SplashKillerPRI;
+// v1.09: the last self-kill by a Color Eightball shot (gets its own line).
+var PlayerReplicationInfo SelfDeathPRI;
+var float SelfDeathTime;
+
+// Note (v1.09): the Rainbow*Damage classes used to have static ScoreKill
+// functions that called Send. The game never calls them, so they were removed;
+// every kill line is sent from the projectile or effect that did the killing.
 
 static function int NextSlot()
 {
@@ -61,6 +72,8 @@ static function string EffectName(int Effect)
 		case 6: return "lava";
 		case 7: return "blackhole";
 		case 8: return "teleport";
+		case 9: return "push";
+		case 10: return "fling";
 	}
 
 	return "unknown";
@@ -74,7 +87,7 @@ static function LogEvent(string Status, Pawn Killer, Pawn Victim, int Effect, na
 	local int VictimHealth;
 	local float TimeSeconds;
 
-	if (!class'Rainbow.Color_Eightball'.default.bLogRainbowKillMessages)
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills)
 		return;
 
 	if (Killer != None)
@@ -97,14 +110,14 @@ static function LogEvent(string Status, Pawn Killer, Pawn Victim, int Effect, na
 		VictimName = "None";
 
 	Log(
-		"RainbowKillMessage "
+		"EightballKill "
 		$ Status
 		$ " source=" $ string(Source)
 		$ " effect=" $ string(Effect) $ "/" $ EffectName(Effect)
 		$ " killer=" $ KillerName $ " health=" $ string(KillerHealth)
 		$ " victim=" $ VictimName $ " health=" $ string(VictimHealth)
 		$ " time=" $ string(TimeSeconds),
-		'RainbowKill'
+		'EightballKill'
 	);
 }
 
@@ -129,50 +142,320 @@ static function Remember(Pawn Killer, Pawn Victim, int Effect)
 
 static function LogMultiKill(Pawn Killer, int Switch, name Source)
 {
-	if (!class'Rainbow.Color_Eightball'.default.bLogRainbowKillMessages)
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills)
 		return;
 
 	Log(
-		"RainbowMultiKill send"
+		"EightballMultiKill send"
 		$ " source=" $ string(Source)
 		$ " switch=" $ string(Switch)
 		$ " killer=" $ Killer.PlayerReplicationInfo.PlayerName
 		$ " time=" $ string(Killer.Level.TimeSeconds),
-		'RainbowKill'
+		'EightballKill'
 	);
 }
 
+// v1.09: counted on the killer's own TournamentPlayer, with the same counters
+// (LastKillTime, MultiLevel) the stock kill message uses. Each player keeps a
+// separate streak (in single player and on a listen host, a stock kill and a
+// Color Eightball kill also count together). There is no double announcement: the stock count only runs when the stock
+// kill line reaches the killer, and for a Color Eightball kill it is hidden.
 static function MaybeSendMultiKill(Pawn Killer, name Source)
 {
-	local int MultiKillSwitch;
+	local TournamentPlayer TP;
 
-	if (PlayerPawn(Killer) == None)
+	TP = TournamentPlayer(Killer);
+	if (TP == None)
 		return;
 
-	if (Killer.PlayerReplicationInfo != Default.LastMultiKillerPRI
-		|| (Killer.Level.TimeSeconds - Default.LastMultiKillTime) > 3.0)
+	if (Killer.Level.TimeSeconds >= TP.LastKillTime && Killer.Level.TimeSeconds - TP.LastKillTime < 3.0)
 	{
-		Default.LastMultiKillerPRI = Killer.PlayerReplicationInfo;
-		Default.MultiKillLevel = 0;
+		TP.MultiLevel++;
+		TP.ReceiveLocalizedMessage(class'Botpack.MultiKillMessage', Min(TP.MultiLevel, 4), None, Killer.PlayerReplicationInfo);
+		LogMultiKill(Killer, Min(TP.MultiLevel, 4), Source);
+	}
+	else
+		TP.MultiLevel = 0;
+
+	TP.LastKillTime = Killer.Level.TimeSeconds;
+}
+
+static function BeginSplash(Pawn Killer)
+{
+	Default.SplashKillerPRI = None;
+	if (Killer != None)
+		Default.SplashKillerPRI = Killer.PlayerReplicationInfo;
+}
+
+static function EndSplash()
+{
+	Default.SplashKillerPRI = None;
+}
+
+// v1.09, logging only: the last damage another player did to this player
+// (from the mutator's MutatorTakeDamage), with the push it gave.
+static function NoteHit(Pawn Victim, Pawn By, name DmgType, vector Momentum)
+{
+	local EightballTouchLog T;
+
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills)
+		return;
+	if (Victim == None || By == None || By == Victim || !Victim.bIsPlayer)
+		return;
+
+	NoteTouch(Victim, By, 3);
+	foreach Victim.AllActors(class'Rainbow.EightballTouchLog', T)
+		if (T.Victim == Victim && !T.bDeleteMe)
+		{
+			T.HitType = DmgType;
+			T.HitMomentum = VSize(Momentum);
+		}
+}
+
+// v1.09, logging only: who last moved this player (0 black hole, 1 push,
+// 2 teleport, 3 damage from another player).
+static function NoteTouch(Pawn Victim, Pawn By, int Kind)
+{
+	local EightballTouchLog T, Found;
+
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills)
+		return;
+	if (Victim == None || Victim.Health <= 0 || !Victim.bIsPlayer)
+		return;
+
+	foreach Victim.AllActors(class'Rainbow.EightballTouchLog', T)
+		if (T.Victim == Victim && !T.bDeleteMe)
+			Found = T;
+
+	if (Found == None)
+	{
+		Found = Victim.Spawn(class'Rainbow.EightballTouchLog',,, Victim.Location);
+		if (Found == None)
+			return;
+		Found.Victim = Victim;
+	}
+	Found.Note(By, Kind);
+}
+
+// v1.09, logging only: a death that no one was credited for (a fall, space, a
+// kill area), with what last touched the player. One line per such death.
+static function LogUnexplainedDeath(Pawn Killed, Pawn Killer, name DmgType)
+{
+	local EightballTouchLog T;
+	local TeleportDeathCredit C;
+	local string Touched, Credit, DmgName, BotInfo;
+
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills || Killed == None
+		|| Killed.PlayerReplicationInfo == None)
+		return;
+
+	// Only deaths with no killer, or the victim named as their own killer
+	// without one of their own Color Eightball shots.
+	if (Killer != None && Killer != Killed)
+		return;
+	if (SelfEffect(Killed, DmgType) > 0)
+		return;
+
+	Touched = "blackhole=none push=none teleport=none hit=none";
+	foreach Killed.AllActors(class'Rainbow.EightballTouchLog', T)
+		if (T.Victim == Killed && !T.bDeleteMe)
+			Touched = T.Describe();
+
+	Credit = "none";
+	C = FindCredit(Killed);
+	if (C != None)
+	{
+		Credit = "not-applied";
+		if (C.CreditOver())
+			Credit = "expired";
 	}
 
-	Default.MultiKillLevel++;
-	Default.LastMultiKillTime = Killer.Level.TimeSeconds;
+	// What the bot was doing: its state and where it was heading.
+	BotInfo = "state=" $ string(Killed.GetStateName());
+	if (Killed.MoveTarget != None)
+		BotInfo = BotInfo $ " target=" $ string(Killed.MoveTarget.Name);
+	BotInfo = BotInfo $ " speed=" $ string(int(VSize(Killed.Velocity)))
+		$ " vz=" $ string(int(Killed.Velocity.Z));
 
-	if (Default.MultiKillLevel > 1)
+	DmgName = string(DmgType);
+	if (DmgName == "" || DmgName == "None")
+		DmgName = "Unknown";
+
+	Log(
+		"EightballDeath unexplained victim=" $ Killed.PlayerReplicationInfo.PlayerName
+		$ " dmg=" $ DmgName
+		$ " falling=" $ string(Killed.Physics == PHYS_Falling)
+		$ " " $ BotInfo
+		$ " " $ Touched
+		$ " credit=" $ Credit
+		$ " time=" $ string(Killed.Level.TimeSeconds),
+		'EightballKill'
+	);
+}
+
+// v1.09: teleport and Purple push credit (see TeleportDeathCredit).
+static function TeleportDeathCredit FindCredit(Pawn Victim)
+{
+	local TeleportDeathCredit C;
+
+	if (Victim == None)
+		return None;
+
+	foreach Victim.AllActors(class'Rainbow.TeleportDeathCredit', C)
+		if (C.Victim == Victim && !C.bDeleteMe)
+			return C;
+
+	return None;
+}
+
+static function TagCredit(Pawn Victim, Pawn Killer, float Duration, name DmgType, int Effect, name Source)
+{
+	local TeleportDeathCredit C;
+
+	if (Victim == None || Killer == None || Victim == Killer || Victim.Health <= 0 || !Victim.bIsPlayer)
+		return;
+
+	if (Victim.PlayerReplicationInfo == None || Killer.PlayerReplicationInfo == None)
+		return;
+
+	// No credit for pushing or teleporting a teammate.
+	if (Victim.Level.Game.bTeamGame && Victim.PlayerReplicationInfo.Team == Killer.PlayerReplicationInfo.Team)
+		return;
+
+	if (Effect == 9)
+		NoteTouch(Victim, Killer, 1);
+	else if (Effect == 8)
+		NoteTouch(Victim, Killer, 2);
+
+	C = FindCredit(Victim);
+	if (C == None)
+		C = Victim.Spawn(class'Rainbow.TeleportDeathCredit',,, Victim.Location);
+	if (C != None)
+		C.InitCredit(Victim, Killer, Duration, DmgType, Effect, Source);
+}
+
+// Asked by the mutator first, for every death: true = hold this death for one
+// frame so it can be re-applied with the shooter as killer.
+static function bool HoldForCredit(Pawn Killed, Pawn Killer, name DmgType)
+{
+	local TeleportDeathCredit C;
+
+	C = FindCredit(Killed);
+	return C != None && C.HoldDeath(Killed, Killer, DmgType);
+}
+
+// Which Color Eightball effect killed its own shooter (0 = not one).
+static function int SelfEffect(Pawn Killed, name DmgType)
+{
+	switch (DmgType)
 	{
-		MultiKillSwitch = Default.MultiKillLevel - 1;
-		if (MultiKillSwitch > 4)
-			MultiKillSwitch = 4;
-
-		PlayerPawn(Killer).ReceiveLocalizedMessage(
-			class'Botpack.MultiKillMessage',
-			MultiKillSwitch,
-			None,
-			Killer.PlayerReplicationInfo
-		);
-		LogMultiKill(Killer, MultiKillSwitch, Source);
+		case 'RainbowRocketDamage':        return 1;
+		case 'RainbowRedeemerDamage':      return 2;
+		case 'RainbowDisintegratedDamage': return 3;
+		case 'RainbowFrozenDamage':        return 4;
+		case 'RainbowFatDamage':           return 5;
+		case 'RainbowLavaDamage':          return 6;
+		case 'RainbowBlackHoleDamage':     return 7;
+		case 'RainbowTeleportDamage':      return 8;
 	}
+
+	// Your own disintegrate goo.
+	if (DmgType == 'Corroded' && Default.SplashKillerPRI != None
+		&& Killed.PlayerReplicationInfo == Default.SplashKillerPRI)
+		return 3;
+
+	return 0;
+}
+
+static function NoteSelfDeath(Pawn Killed, name DmgType)
+{
+	local int Effect;
+
+	Effect = SelfEffect(Killed, DmgType);
+	if (Effect == 0 || Killed.PlayerReplicationInfo == None)
+		return;
+
+	Default.SelfDeathPRI = Killed.PlayerReplicationInfo;
+	Default.SelfDeathTime = Killed.Level.TimeSeconds;
+	LogEvent("self", Killed, Killed, Effect, DmgType);
+
+	if (PlayerPawn(Killed) != None)
+		SendTo(PlayerPawn(Killed), NextSlot(), 200 + Effect, Killed.PlayerReplicationInfo, Killed.PlayerReplicationInfo);
+}
+
+// Called by the mutator for every death about to happen.
+static function NoteDeath(Pawn Killed, Pawn Killer, name DmgType)
+{
+	if (Killed == None)
+		return;
+
+	if (Killer == None || Killer == Killed)
+		NoteSelfDeath(Killed, DmgType);
+
+	if (Left(string(DmgType), 7) ~= "Rainbow"
+		|| (Default.SplashKillerPRI != None && Killer != None && Killer != Killed
+			&& Killer.PlayerReplicationInfo == Default.SplashKillerPRI))
+	{
+		Default.LastDeathPRI = Killed.PlayerReplicationInfo;
+		Default.LastDeathTime = Killed.Level.TimeSeconds;
+	}
+	else
+		Default.LastDeathPRI = None;
+}
+
+// True when this killer/victim pair is a Color Eightball kill happening now:
+// either the victim just died to a Color Eightball damage type, or a kill line
+// was just sent for the pair (disintegrate and freeze call Killed directly).
+static function bool IsEightballKill(PlayerReplicationInfo KillerPRI, PlayerReplicationInfo VictimPRI, float Now)
+{
+	if (VictimPRI == None || KillerPRI == None)
+		return false;
+
+	if (VictimPRI == Default.LastDeathPRI && Now >= Default.LastDeathTime && Now - Default.LastDeathTime < 0.1)
+		return true;
+
+	return KillerPRI == Default.LastKillerPRI
+		&& VictimPRI == Default.LastVictimPRI
+		&& Now >= Default.LastSendTime
+		&& Now - Default.LastSendTime < 0.35;
+}
+
+// The mutators ask this for every localized message. Hides the stock kill line
+// (DeathMessagePlus) only from the killer and the victim of a Color Eightball
+// kill, who get their own line instead. Logs once per kill (at the victim).
+static function bool HideStockKill(
+	Pawn Receiver,
+	class<LocalMessage> Message,
+	int Switch,
+	PlayerReplicationInfo KillerPRI,
+	PlayerReplicationInfo VictimPRI
+)
+{
+	if (Message != class'Botpack.DeathMessagePlus')
+		return false;
+
+	if (Receiver == None || Receiver.PlayerReplicationInfo == None)
+		return false;
+
+	// v1.09: a self-kill by a Color Eightball shot: hide the stock line from
+	// that player only (they got their own line); everyone else keeps it.
+	if (Switch != 0 && Switch != 8)
+		return KillerPRI != None
+			&& Receiver.PlayerReplicationInfo == KillerPRI
+			&& KillerPRI == Default.SelfDeathPRI
+			&& Receiver.Level.TimeSeconds >= Default.SelfDeathTime
+			&& Receiver.Level.TimeSeconds - Default.SelfDeathTime < 0.1;
+
+	if (Receiver.PlayerReplicationInfo != KillerPRI && Receiver.PlayerReplicationInfo != VictimPRI)
+		return false;
+
+	if (!IsEightballKill(KillerPRI, VictimPRI, Receiver.Level.TimeSeconds))
+		return false;
+
+	if (Receiver.PlayerReplicationInfo == VictimPRI && class'Rainbow.Color_Eightball'.default.bLogEightballKills)
+		Log("EightballKill stock line hidden for killer=" $ KillerPRI.PlayerName $ " victim=" $ VictimPRI.PlayerName, 'EightballKill');
+
+	return true;
 }
 
 static function Send(Pawn Killer, Pawn Victim, int Effect, optional name Source)

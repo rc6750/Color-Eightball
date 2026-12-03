@@ -11,7 +11,20 @@ function PostBeginPlay()
 	class'Rainbow.Color_Eightball'.static.ResetGlobalTestProjectileMode();
 
 	if (Level.Game != None)
+	{
 		Level.Game.RegisterMessageMutator(Self);
+		// v1.09, logging only: see who hit whom (EightballTouchLog).
+		Level.Game.RegisterDamageMutator(Self);
+	}
+}
+
+function MutatorTakeDamage(out int ActualDamage, Pawn Victim, Pawn InstigatedBy, out Vector HitLocation,
+	out Vector Momentum, name DamageType)
+{
+	class'Rainbow.RainbowKillMessageHelper'.static.NoteHit(Victim, InstigatedBy, DamageType, Momentum);
+
+	if (NextDamageMutator != None)
+		NextDamageMutator.MutatorTakeDamage(ActualDamage, Victim, InstigatedBy, HitLocation, Momentum, DamageType);
 }
 
 function SetGlobalRainbowTestMode(PlayerPawn Sender, int RequestedMode, string ModeName, string ShortcutName)
@@ -20,9 +33,9 @@ function SetGlobalRainbowTestMode(PlayerPawn Sender, int RequestedMode, string M
 		return;
 
 	if (class'Rainbow.Color_Eightball'.static.ToggleGlobalTestProjectileMode(RequestedMode) == 0)
-		Sender.ClientMessage("Rainbow test: random rockets restored for everyone.");
+		Sender.ClientMessage("Color Eightball test: random rockets restored for everyone.");
 	else
-		Sender.ClientMessage("Rainbow test: everyone fires " $ ModeName $ " only. Press " $ ShortcutName $ " again for random.");
+		Sender.ClientMessage("Color Eightball test: everyone fires " $ ModeName $ " only. Press " $ ShortcutName $ " again for random.");
 }
 
 function bool HandleRainbowPoolMutate(string MutateString, PlayerPawn Sender)
@@ -33,58 +46,63 @@ function bool HandleRainbowPoolMutate(string MutateString, PlayerPawn Sender)
 
 function Mutate(string MutateString, PlayerPawn Sender)
 {
+	local string Cmd;
+
 	if (HandleRainbowPoolMutate(MutateString, Sender))
 		return;
 
-	if (MutateString ~= "RainbowBlue")
+	// v1.09: test hotkeys are "mutate EightballBlue" etc.; old "Rainbow..." binds still work.
+	Cmd = class'Rainbow.Color_Eightball'.static.CommandName(MutateString);
+
+	if (Cmd ~= "EightballBlue")
 	{
 		SetGlobalRainbowTestMode(Sender, 1, "blue", "Home");
 		return;
 	}
 
-	if (MutateString ~= "RainbowGreen")
+	if (Cmd ~= "EightballGreen")
 	{
 		SetGlobalRainbowTestMode(Sender, 2, "green", "Insert");
 		return;
 	}
 
-	if (MutateString ~= "RainbowGold")
+	if (Cmd ~= "EightballGold")
 	{
 		SetGlobalRainbowTestMode(Sender, 3, "gold", "Page Up");
 		return;
 	}
 
-	if (MutateString ~= "RainbowGrey")
+	if (Cmd ~= "EightballGrey")
 	{
 		SetGlobalRainbowTestMode(Sender, 4, "grey", "Scroll Lock");
 		return;
 	}
 
-	if (MutateString ~= "RainbowPurple")
+	if (Cmd ~= "EightballPurple")
 	{
 		SetGlobalRainbowTestMode(Sender, 5, "purple", "Comma");
 		return;
 	}
 
-	if (MutateString ~= "RainbowTeleport")
+	if (Cmd ~= "EightballTeleport")
 	{
 		SetGlobalRainbowTestMode(Sender, 7, "teleport", "F7");
 		return;
 	}
 
-	if (MutateString ~= "RainbowLava")
+	if (Cmd ~= "EightballLava")
 	{
 		SetGlobalRainbowTestMode(Sender, 6, "lava", "F8");
 		return;
 	}
 
-	if (MutateString ~= "RainbowBlackHole")
+	if (Cmd ~= "EightballBlackHole")
 	{
 		SetGlobalRainbowTestMode(Sender, 8, "black hole", "Period");
 		return;
 	}
 
-	if (MutateString ~= "RainbowRedeemer")
+	if (Cmd ~= "EightballRedeemer")
 	{
 		SetGlobalRainbowTestMode(Sender, 9, "Redeemer", "E");
 		return;
@@ -94,93 +112,22 @@ function Mutate(string MutateString, PlayerPawn Sender)
 		NextMutator.Mutate(MutateString, Sender);
 }
 
-function bool PlayerHasRainbowLauncher(PlayerReplicationInfo PRI)
+// v1.09: Color Eightball sends its own kill line to the killer and the victim
+// (RainbowKillMessageHelper). The stock line is hidden only for those two, and
+// only for a real Color Eightball kill; everyone else keeps the normal kill feed.
+// v1.09: also holds a death caused by a teleport or Purple push for one frame,
+// so it can be credited to the shooter (TeleportDeathCredit).
+function bool PreventDeath(Pawn Killed, Pawn Killer, name damageType, vector HitLocation)
 {
-	local Pawn P;
-	local Inventory Inv;
+	if (class'Rainbow.RainbowKillMessageHelper'.static.HoldForCredit(Killed, Killer, damageType))
+		return true;
 
-	if (PRI == None)
-		return false;
+	if (NextMutator != None && NextMutator.PreventDeath(Killed, Killer, damageType, HitLocation))
+		return true;
 
-	for (P = Level.PawnList; P != None; P = P.NextPawn)
-		if (P.PlayerReplicationInfo == PRI)
-		{
-			if (P.Weapon != None && P.Weapon.IsA('Color_Eightball'))
-				return true;
-
-			for (Inv = P.Inventory; Inv != None; Inv = Inv.Inventory)
-				if (Inv.IsA('Color_Eightball'))
-					return true;
-		}
-
+	class'Rainbow.RainbowKillMessageHelper'.static.NoteDeath(Killed, Killer, damageType);
+	class'Rainbow.RainbowKillMessageHelper'.static.LogUnexplainedDeath(Killed, Killer, damageType);
 	return false;
-}
-
-function bool IsRainbowRelatedMessage(Object OptionalObject, PlayerReplicationInfo KillerPRI, PlayerReplicationInfo VictimPRI)
-{
-	return (OptionalObject == class'Rainbow.Color_Eightball')
-		|| PlayerHasRainbowLauncher(KillerPRI)
-		|| PlayerHasRainbowLauncher(VictimPRI);
-}
-
-function bool IsRainbowDeathBundle(
-	class<LocalMessage> Message,
-	int Switch,
-	Object OptionalObject,
-	PlayerReplicationInfo KillerPRI,
-	PlayerReplicationInfo VictimPRI
-)
-{
-	if (Message != class'Botpack.DeathMessagePlus')
-		return false;
-
-	if (Switch != 0 && Switch != 8)
-		return false;
-
-	return IsRainbowRelatedMessage(OptionalObject, KillerPRI, VictimPRI);
-}
-
-function string PRIName(PlayerReplicationInfo PRI)
-{
-	if (PRI == None)
-		return "None";
-
-	return PRI.PlayerName;
-}
-
-function LogStockMessage(
-	string Status,
-	Actor Sender,
-	Pawn Receiver,
-	class<LocalMessage> Message,
-	int Switch,
-	PlayerReplicationInfo RelatedPRI_1,
-	PlayerReplicationInfo RelatedPRI_2,
-	Object OptionalObject
-)
-{
-	local string ReceiverName;
-
-	if (!class'Rainbow.Color_Eightball'.default.bLogRainbowKillMessages)
-		return;
-
-	if (Receiver != None && Receiver.PlayerReplicationInfo != None)
-		ReceiverName = Receiver.PlayerReplicationInfo.PlayerName;
-	else
-		ReceiverName = "None";
-
-	Log(
-		"RainbowStockMessage "
-		$ Status
-		$ " message=" $ string(Message)
-		$ " switch=" $ string(Switch)
-		$ " pri1=" $ PRIName(RelatedPRI_1)
-		$ " pri2=" $ PRIName(RelatedPRI_2)
-		$ " receiver=" $ ReceiverName
-		$ " optional=" $ string(OptionalObject)
-		$ " sender=" $ string(Sender),
-		'RainbowKill'
-	);
 }
 
 function bool MutatorBroadcastLocalizedMessage(
@@ -193,14 +140,8 @@ function bool MutatorBroadcastLocalizedMessage(
 	out optional Object OptionalObject
 )
 {
-	if (IsRainbowDeathBundle(Message, Switch, OptionalObject, RelatedPRI_1, RelatedPRI_2))
-	{
-		LogStockMessage("block", Sender, Receiver, Message, Switch, RelatedPRI_1, RelatedPRI_2, OptionalObject);
+	if (class'Rainbow.RainbowKillMessageHelper'.static.HideStockKill(Receiver, Message, Switch, RelatedPRI_1, RelatedPRI_2))
 		return false;
-	}
-
-	if (Message == class'Botpack.DeathMessagePlus')
-		LogStockMessage("allow", Sender, Receiver, Message, Switch, RelatedPRI_1, RelatedPRI_2, OptionalObject);
 
 	if (NextMessageMutator != None)
 		return NextMessageMutator.MutatorBroadcastLocalizedMessage(Sender, Receiver, Message, Switch, RelatedPRI_1, RelatedPRI_2, OptionalObject);

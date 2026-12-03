@@ -127,7 +127,7 @@ function SpawnSplash()
 
 	NumSplash--;
 	Start = SpawnPoint + 4 * VRand(); 
-	Spawn(class'BioSplash',,,Start,Rotator(Start - Location));
+	Spawn(class'Rainbow.GreenSplash',,,Start,Rotator(Start - Location));
 }
 
 function SpawnTsunami()
@@ -143,7 +143,7 @@ function SpawnTsunami()
 		{
    			splash = splash + 1;
 			Start = SpawnPoint + 4 * VRand(); 
-			Spawn(class'BioSplash',,,Start,Rotator(Start - Location));
+			Spawn(class'Rainbow.GreenSplash',,,Start,Rotator(Start - Location));
    		If(splash >= maxsplash) 
    		break; 
 		}

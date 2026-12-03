@@ -45,7 +45,7 @@ function Created()
 
 	// Arena preset buttons. These affect the live server when used by an admin.
 	RainbowPresetButton = UWindowSmallButton(CreateControl(class'UWindowSmallButton', 10, 95, 90, 16));
-	RainbowPresetButton.SetText("Full Rainbow");
+	RainbowPresetButton.SetText("All Colors");
 	DisintegratePresetButton = UWindowSmallButton(CreateControl(class'UWindowSmallButton', 105, 95, 105, 16));
 	DisintegratePresetButton.SetText("Disintegrate");
 	FatPresetButton = UWindowSmallButton(CreateControl(class'UWindowSmallButton', 215, 95, 80, 16));
@@ -137,10 +137,10 @@ function ApplyArenaPool()
 
 	if (List == "")
 	{
-		GetPlayerOwner().ClientMessage("Rainbow arena: tick at least one projectile first.");
+		GetPlayerOwner().ClientMessage("Color Eightball arena: tick at least one projectile first.");
 		return;
 	}
-	SendRainbowMutate("RainbowPool" $ Mid(List, 1));
+	SendRainbowMutate("EightballPool" $ Mid(List, 1));
 	bPoolChanged = false;
 }
 
@@ -175,41 +175,41 @@ function Notify(UWindowDialogControl C, byte E)
 			switch(C){		
 				case RainbowPresetButton:
 					SetArenaChecks(true, true, true, true, true, true, true, true, true);
-					SendRainbowMutate("RainbowPresetRainbow");
+					SendRainbowMutate("EightballPresetAll");
 					break;
 				case DisintegratePresetButton:
 					SetArenaChecks(false, true, false, false, false, false, false, false, false);
-					SendRainbowMutate("RainbowPresetDisintegrateArena");
+					SendRainbowMutate("EightballPresetDisintegrateArena");
 					break;
 				case FatPresetButton:
 					SetArenaChecks(false, false, true, false, false, false, false, false, false);
-					SendRainbowMutate("RainbowPresetFatArena");
+					SendRainbowMutate("EightballPresetFatArena");
 					break;
 				case FreezePresetButton:
 					SetArenaChecks(false, false, false, true, false, false, false, false, false);
-					SendRainbowMutate("RainbowPresetFreezeArena");
+					SendRainbowMutate("EightballPresetFreezeArena");
 					break;
 				case LavaPresetButton:
 					SetArenaChecks(false, false, false, false, false, true, false, false, false);
-					SendRainbowMutate("RainbowPresetLavaArena");
+					SendRainbowMutate("EightballPresetLavaArena");
 					break;
 				case TeleportPresetButton:
 					SetArenaChecks(false, false, false, false, false, false, true, false, false);
-					SendRainbowMutate("RainbowPresetTeleportArena");
+					SendRainbowMutate("EightballPresetTeleportArena");
 					break;
 				case BlackHolePresetButton:
 					SetArenaChecks(false, false, false, false, false, false, false, true, false);
-					SendRainbowMutate("RainbowPresetBlackHoleArena");
+					SendRainbowMutate("EightballPresetBlackHoleArena");
 					break;
 				case RedeemerPresetButton:
 					SetArenaChecks(false, false, false, false, false, false, false, false, true);
-					SendRainbowMutate("RainbowPresetRedeemerArena");
+					SendRainbowMutate("EightballPresetRedeemerArena");
 					break;
 				case ApplyPoolButton:
 					ApplyArenaPool();
 					break;
 				case StatusButton:
-					SendRainbowMutate("RainbowStatus");
+					SendRainbowMutate("EightballStatus");
 					break;
 				case CloseButton:
 					// v1.09: Finished also sends the arena pool, if a checkbox was changed and not yet sent.

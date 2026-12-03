@@ -141,11 +141,13 @@ var Actor LockedTarget, NewTarget, OldTarget;
 
 var() globalconfig bool bRedeemer;
 var() globalconfig bool bRandomizeLoadedRockets;
-var() globalconfig bool bLogRainbowKillMessages;
+// v1.09: kill-message debug lines in the server log; off unless an admin turns it on.
+// (Renamed from bLogRainbowKillMessages so existing ini files start with it off.)
+var() globalconfig bool bLogEightballKills;
 // Shared arena pool. This is consulted only when no temporary test override
 // is active, so bots and players always use the same allowed projectiles.
 // v1.09: an admin's choice is saved to the server's ini, so it lasts across
-// maps and restarts until changed ("Full Rainbow" turns everything back on).
+// maps and restarts until changed ("All Colors" turns everything back on).
 var() globalconfig bool bEnableBlue;
 var() globalconfig bool bEnableGreen;
 var() globalconfig bool bEnableGold;
@@ -286,7 +288,7 @@ static function string DescribeProjectilePool()
 	if (IsProjectileEnabled(TESTMODE_BlackHole)) Result = Result $ "BlackHole ";
 	if (IsProjectileEnabled(TESTMODE_Redeemer))  Result = Result $ "Redeemer ";
 
-	return "Rainbow pool: " $ Result;
+	return "Color Eightball pool: " $ Result;
 }
 
 static function bool ApplyProjectilePreset(string PresetName)
@@ -295,7 +297,8 @@ static function bool ApplyProjectilePreset(string PresetName)
 
 	ResetGlobalTestProjectileMode();
 
-	if (PresetName ~= "Rainbow" || PresetName ~= "RainbowArena" || PresetName ~= "All")
+	// "All" is the name users see; "Rainbow" and "RainbowArena" are still accepted from older binds.
+	if (PresetName ~= "All" || PresetName ~= "AllColors" || PresetName ~= "Rainbow" || PresetName ~= "RainbowArena")
 	{
 		ResetProjectilePool();
 		return true;
@@ -312,6 +315,16 @@ static function bool ApplyProjectilePreset(string PresetName)
 	ProjectileMode = GetProjectileModeByName(PresetName);
 	SetProjectileEnabled(ProjectileMode, true);
 	return true;
+}
+
+// v1.09: users only ever see the "Eightball" command names. Older binds that
+// still say "Rainbow..." are quietly accepted: CommandName turns them into the
+// Eightball spelling before any command is checked.
+static function string CommandName(string MutateString)
+{
+	if (Left(MutateString, 7) ~= "Rainbow")
+		return "Eightball" $ Mid(MutateString, 7);
+	return MutateString;
 }
 
 // v1.09: the pool commands live here once; RainbowArena and RainbowRocket both
@@ -372,11 +385,12 @@ static function bool HandlePoolMutate(string MutateString, PlayerPawn Sender, bo
 	local int Result;
 	local string ProjectileName;
 
-	if (!(Left(MutateString, 7) ~= "Rainbow"))
+	MutateString = CommandName(MutateString);
+	if (!(Left(MutateString, 9) ~= "Eightball"))
 		return false;
 
 	// Anyone may look at the pool; only changing it needs an admin online.
-	if (MutateString ~= "RainbowStatus")
+	if (MutateString ~= "EightballStatus")
 	{
 		if (Sender != None)
 			Sender.ClientMessage(DescribeProjectilePool());
@@ -386,88 +400,88 @@ static function bool HandlePoolMutate(string MutateString, PlayerPawn Sender, bo
 	if (Sender == None || (!Sender.bAdmin && !bStandalone))
 	{
 		if (Sender != None)
-			Sender.ClientMessage("Rainbow arena controls require server administrator access.");
+			Sender.ClientMessage("Color Eightball arena controls require server administrator access.");
 		return true;
 	}
 
-	if (Left(MutateString, 11) ~= "RainbowPool")
+	if (Left(MutateString, 13) ~= "EightballPool")
 	{
-		Result = ApplyProjectileList(Mid(MutateString, 11));
+		Result = ApplyProjectileList(Mid(MutateString, 13));
 		if (Result == -2)
-			Sender.ClientMessage("Rainbow arena: Redeemers are switched off in the launcher settings, so the Redeemer cannot be in the pool.");
+			Sender.ClientMessage("Color Eightball arena: Redeemers are switched off in the launcher settings, so the Redeemer cannot be in the pool.");
 		else if (Result <= 0)
-			Sender.ClientMessage("Rainbow arena: no pool set. Use names from: " $ PoolNameList());
+			Sender.ClientMessage("Color Eightball arena: no pool set. Use names from: " $ PoolNameList());
 		else
 		{
 			class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
-			Sender.ClientMessage("Rainbow arena (everyone): " $ DescribeProjectilePool());
+			Sender.ClientMessage("Color Eightball arena (everyone): " $ DescribeProjectilePool());
 		}
 		return true;
 	}
 
-	if (Left(MutateString, 13) ~= "RainbowPreset")
+	if (Left(MutateString, 15) ~= "EightballPreset")
 	{
-		ProjectileName = Mid(MutateString, 13);
+		ProjectileName = Mid(MutateString, 15);
 		if (GetProjectileModeByName(ProjectileName) == TESTMODE_Redeemer && !default.bRedeemer)
 		{
-			Sender.ClientMessage("Rainbow arena: Redeemers are switched off in the launcher settings, so there is no Redeemer arena.");
+			Sender.ClientMessage("Color Eightball arena: Redeemers are switched off in the launcher settings, so there is no Redeemer arena.");
 			return true;
 		}
 		if (!ApplyProjectilePreset(ProjectileName))
 		{
-			Sender.ClientMessage("Rainbow arena: unknown preset '" $ ProjectileName $ "'. Use Rainbow or one of: " $ PoolNameList());
+			Sender.ClientMessage("Color Eightball arena: unknown preset '" $ ProjectileName $ "'. Use All or one of: " $ PoolNameList());
 			return true;
 		}
 		class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
-		Sender.ClientMessage("Rainbow arena: " $ ProjectileName $ " preset enabled for everyone.");
+		Sender.ClientMessage("Color Eightball arena: " $ ProjectileName $ " preset enabled for everyone.");
 		return true;
 	}
 
-	if (Left(MutateString, 13) ~= "RainbowEnable")
+	if (Left(MutateString, 15) ~= "EightballEnable")
 	{
-		ProjectileName = Mid(MutateString, 13);
+		ProjectileName = Mid(MutateString, 15);
 		ProjectileMode = GetProjectileModeByName(ProjectileName);
 		if (ProjectileMode == TESTMODE_Random)
 		{
-			Sender.ClientMessage("Rainbow arena: unknown projectile '" $ ProjectileName $ "'. Use one of: " $ PoolNameList());
+			Sender.ClientMessage("Color Eightball arena: unknown projectile '" $ ProjectileName $ "'. Use one of: " $ PoolNameList());
 			return true;
 		}
 		if (ProjectileMode == TESTMODE_Redeemer && !default.bRedeemer)
 		{
-			Sender.ClientMessage("Rainbow arena: Redeemers are switched off in the launcher settings.");
+			Sender.ClientMessage("Color Eightball arena: Redeemers are switched off in the launcher settings.");
 			return true;
 		}
 
 		ResetGlobalTestProjectileMode();
 		SetProjectileEnabled(ProjectileMode, true);
 		class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
-		Sender.ClientMessage("Rainbow arena: " $ ProjectileName $ " enabled for everyone.");
+		Sender.ClientMessage("Color Eightball arena: " $ ProjectileName $ " enabled for everyone.");
 		return true;
 	}
 
-	if (Left(MutateString, 14) ~= "RainbowDisable")
+	if (Left(MutateString, 16) ~= "EightballDisable")
 	{
-		ProjectileName = Mid(MutateString, 14);
+		ProjectileName = Mid(MutateString, 16);
 		ProjectileMode = GetProjectileModeByName(ProjectileName);
 		if (ProjectileMode == TESTMODE_Random)
 		{
-			Sender.ClientMessage("Rainbow arena: unknown projectile '" $ ProjectileName $ "'. Use one of: " $ PoolNameList());
+			Sender.ClientMessage("Color Eightball arena: unknown projectile '" $ ProjectileName $ "'. Use one of: " $ PoolNameList());
 			return true;
 		}
 		if (IsProjectileEnabled(ProjectileMode) && GetEnabledProjectileCount() <= 1)
 		{
-			Sender.ClientMessage("Rainbow arena: at least one projectile must remain enabled.");
+			Sender.ClientMessage("Color Eightball arena: at least one projectile must remain enabled.");
 			return true;
 		}
 
 		ResetGlobalTestProjectileMode();
 		SetProjectileEnabled(ProjectileMode, false);
 		class'Rainbow.Color_Eightball'.static.StaticSaveConfig();
-		Sender.ClientMessage("Rainbow arena: " $ ProjectileName $ " disabled for everyone.");
+		Sender.ClientMessage("Color Eightball arena: " $ ProjectileName $ " disabled for everyone.");
 		return true;
 	}
 
-	// Other Rainbow commands (the one-colour test hotkeys) are handled by the mutator.
+	// Other Eightball commands (the one-colour test hotkeys) are handled by the mutator.
 	return false;
 }
 
@@ -1430,7 +1444,7 @@ defaultproperties
      bRecommendSplashDamage=True
      bRedeemer=True	
      bRandomizeLoadedRockets=True
-     bLogRainbowKillMessages=True
+     bLogEightballKills=False
      bEnableBlue=True
      bEnableGreen=True
      bEnableGold=True

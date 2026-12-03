@@ -114,6 +114,16 @@ function Timer()
 
 		P.Velocity += Accel * 0.05;
 
+		// v1.09, logging only: remember who pulled this player.
+		class'Rainbow.RainbowKillMessageHelper'.static.NoteTouch(P, Instigator, 0);
+
+		// v1.09: if the pull flings them to a death with no killer (space, a
+		// fall, a kill area), the black hole's owner gets the kill. Your own
+		// black hole stays a suicide. (Live 2026-12-03: 19 of 37 "Unknown"
+		// deaths came 5-10 s after someone else's black hole let go.)
+		if (Instigator != None && P != Instigator)
+			class'Rainbow.RainbowKillMessageHelper'.static.TagCredit(P, Instigator, 15.0, 'RainbowFlungDamage', 10, 'BlackHoleField');
+
 		// Force falling so they can get yanked off ledges
 		if (P.Physics != PHYS_Falling && P.Physics != PHYS_Swimming)
 			P.SetPhysics(PHYS_Falling);

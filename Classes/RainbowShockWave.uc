@@ -31,6 +31,12 @@ simulated function Timer()
 					if ( (dist> OldShockDistance) || (dir dot Victims.Velocity <= 0))
 					{
 						MoScale = FMax(0, 1100 - 1.1 * Dist);
+						// v1.09: this branch also sends the kill line (it was the one
+						// nuke kill path that never did).
+						VictimPawn = Pawn(Victims);
+						OldHealth = 0;
+						if (VictimPawn != None)
+							OldHealth = VictimPawn.Health;
 						Victims.Velocity = Victims.Velocity + dir * (MoScale + 20);	
 						Victims.TakeDamage
 						(
@@ -40,6 +46,8 @@ simulated function Timer()
 							(1000 * dir),
 							'RainbowRedeemerDamage'
 						);
+						if (VictimPawn != None && VictimPawn != Instigator && OldHealth > 0 && VictimPawn.Health <= 0)
+							class'Rainbow.RainbowKillMessageHelper'.static.Send(Instigator, VictimPawn, 2, 'RainbowShockWave');
 					}
 				}	
 			return;

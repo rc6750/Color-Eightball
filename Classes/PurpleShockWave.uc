@@ -67,7 +67,13 @@ simulated function Timer()
 		{
 			MoScale = FMax(0, 1100 - 1.1 * Dist);
 			if ( Victims.bIsPawn )
+			{
 				Pawn(Victims).AddVelocity(dir * (MoScale + 20));
+				// v1.09: if this push sends them to their death (a fall, space,
+				// slime, lava), the shooter gets the kill instead of a suicide.
+				if (Instigator != None && Victims != Instigator)
+					class'Rainbow.RainbowKillMessageHelper'.static.TagCredit(Pawn(Victims), Instigator, 15.0, 'RainbowPushDamage', 9, 'PurpleShockWave');
+			}
 			else
 				Victims.Velocity = Victims.Velocity + dir * (MoScale + 20);				
 		}

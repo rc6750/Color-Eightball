@@ -1,4 +1,4 @@
-Color Eightball (or Rainbow Launcher) is an Unreal Tournament (1999) mutator that replaces the regular rocket launcher with a rocket launcher that shoots randomly colored balls with different effects. Effects include: freeze, fat explosion, redeemer, regular missile, disintegrate, lava, teleport, shockwave, and black hole. Available as a regular mutator and as Arena.
+Color Eightball is an Unreal Tournament (1999) mutator that replaces the regular rocket launcher with a rocket launcher that shoots randomly colored balls with different effects. Effects include: freeze, fat explosion, redeemer, regular missile, disintegrate, lava, teleport, shockwave, and black hole. Available as a regular mutator and as Arena.
 
 There are 9 random effects that will spawn out of the Color Eightball launcher:
 
@@ -15,7 +15,9 @@ Black Hole Projectile - This will launch and spawn a black hole for pure chaos.
 
 There is a menu setting to flag redeemer on and off.
 
-Since v1.09 a server admin can choose which projectiles the launcher fires, for everyone: from the settings menu (presets such as Lava Arena or Freeze Arena, or tick the ones you want and press Apply to Server or Finished), or with mutate commands: RainbowStatus (anyone), RainbowPreset<Name>, RainbowPool<Name,Name,...>, RainbowEnable<Name>, RainbowDisable<Name>. The choice is saved on the server until changed; Full Rainbow turns everything back on.
+Since v1.09 a server admin can choose which projectiles the launcher fires, for everyone: from the settings menu (presets such as Lava Arena or Freeze Arena, or tick the ones you want and press Apply to Server or Finished), or with mutate commands: EightballStatus (anyone), EightballPreset<Name>, EightballPool<Name,Name,...>, EightballEnable<Name>, EightballDisable<Name>. The choice is saved on the server until changed; All Colors (or EightballPresetAll) turns everything back on.
+
+Kill messages: the killer and the victim of a Color Eightball kill see a line naming the effect ("You froze ..."); everyone else keeps the normal kill feed. If a Purple shockwave, a black hole or a teleport sends someone to a death with no killer (a fall, space, a kill area, slime or lava), the shooter gets the kill. A Color Eightball shot that kills its own shooter shows them their own line ("You nuked yourself."). Server admins can log every kill line by setting bLogEightballKills=True in the server's ini (off by default).
 
 
 Originally built by me (as Bog_Wraith) back in 2000, I released it GitHub in 2017. 
