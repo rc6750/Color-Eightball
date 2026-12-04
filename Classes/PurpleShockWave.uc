@@ -3,15 +3,6 @@
 //=============================================================================
 class PurpleShockWave extends Effects;
 
-#exec MESH IMPORT MESH=ShockWavem ANIVFILE=MODELS\SW_a.3D DATAFILE=MODELS\SW_d.3D X=0 Y=0 Z=0 
-#exec MESH ORIGIN MESH=ShockWavem X=0 Y=0 Z=0 YAW=0 PITCH=64
-#exec MESH SEQUENCE MESH=ShockWavem SEQ=All       STARTFRAME=0   NUMFRAMES=2
-#exec MESH SEQUENCE MESH=ShockWavem SEQ=Explosion STARTFRAME=0   NUMFRAMES=2
-#exec MESH SEQUENCE MESH=ShockWavem SEQ=Implode   STARTFRAME=0   NUMFRAMES=1
-#exec TEXTURE IMPORT NAME=Shockt1 FILE=TEXTURES\ShocktT1.PCX GROUP="Skins"
-#exec MESHMAP SCALE MESHMAP=ShockWavem X=1.0 Y=1.0 Z=2.0 
-#exec MESHMAP SETTEXTURE MESHMAP=ShockWavem NUM=0 TEXTURE=Rainbow.Skins.Shockt1
-#exec MESHMAP SETTEXTURE MESHMAP=ShockWavem NUM=1 TEXTURE=Rainbow.Skins.Shockt1
 
 var float OldShockDistance, ShockSize;
 var int ICount;
@@ -85,10 +76,10 @@ simulated function PostBeginPlay()
 {
 	local Pawn P;
 
-    Texture = Texture'Rainbow.Skins.Shockt1';
-    Skin = Texture'Rainbow.Skins.Shockt1';
-    MultiSkins[0] = Texture'Rainbow.Skins.Shockt1';
-    MultiSkins[1] = Texture'Rainbow.Skins.Shockt1';
+    Texture = Texture'Botpack.Skins.ShocktT1';
+    Skin = Texture'Botpack.Skins.ShocktT1';
+    MultiSkins[0] = Texture'Botpack.Skins.ShocktT1';
+    MultiSkins[1] = Texture'Botpack.Skins.ShocktT1';
 
 	if ( Role == ROLE_Authority ) 
 	{
@@ -125,7 +116,7 @@ defaultproperties
      LifeSpan=1.500000
      DrawType=DT_Mesh
      Style=STY_Translucent
-     Mesh=LodMesh'Rainbow.ShockWavem'
+     Mesh=LodMesh'Botpack.ShockWavem'
      AmbientGlow=255
      bUnlit=True
 }

@@ -123,6 +123,9 @@ function Timer()
 		// deaths came 5-10 s after someone else's black hole let go.)
 		if (Instigator != None && P != Instigator)
 			class'Rainbow.RainbowKillMessageHelper'.static.TagCredit(P, Instigator, 15.0, 'RainbowFlungDamage', 10, 'BlackHoleField');
+		// v1.10: your own black hole flinging you to your death gets its own line.
+		else if (Instigator != None && P == Instigator)
+			class'Rainbow.RainbowKillMessageHelper'.static.TagSelf(P, 10, 'BlackHoleField');
 
 		// Force falling so they can get yanked off ledges
 		if (P.Physics != PHYS_Falling && P.Physics != PHYS_Swimming)

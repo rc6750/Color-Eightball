@@ -20,6 +20,8 @@ Since v1.09 a server admin can choose which projectiles the launcher fires, for 
 Kill messages: the killer and the victim of a Color Eightball kill see a line naming the effect ("You froze ..."); everyone else keeps the normal kill feed. If a Purple shockwave, a black hole or a teleport sends someone to a death with no killer (a fall, space, a kill area, slime or lava), the shooter gets the kill. A Color Eightball shot that kills its own shooter shows them their own line ("You nuked yourself."). Server admins can log every kill line by setting bLogEightballKills=True in the server's ini (off by default).
 
 
+Since v1.10 the launcher, its rocket packs and its grenades change to a random ball color every few seconds. Players who prefer one steady glow can set bCycleColors=False under [Rainbow.Color_Eightball] in their own UnrealTournament.ini. v1.10 also uses Unreal Tournament's own launcher, rocket pack, grenade and teleport models and the stock lava and shockwave textures instead of copies, so Rainbow.u is about half the size (a faster download when joining a server), fixes the left-handed launcher's ammo counter, and fixes players staying in third person after a teleport. Falls get credited too: hit someone in the air (or knock them off their feet) and they fall to their death, and the kill is yours; your own teleport or black hole sending you to your death now shows its own line.
+
 Originally built by me (as Bog_Wraith) back in 2000, I released it GitHub in 2017. 
 
 I have been enhancing and adding to it since. Follow along at

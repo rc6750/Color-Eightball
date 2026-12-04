@@ -237,13 +237,26 @@ static function NoteTouch(Pawn Victim, Pawn By, int Kind)
 	Found.Note(By, Kind);
 }
 
+// v1.10, logging only: one EightballFallLog per level, when kill logging is on.
+static function StartFallLog(Actor From)
+{
+	local EightballFallLog F;
+
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills || From == None)
+		return;
+	foreach From.AllActors(class'Rainbow.EightballFallLog', F)
+		return;
+	From.Spawn(class'Rainbow.EightballFallLog');
+}
+
 // v1.09, logging only: a death that no one was credited for (a fall, space, a
 // kill area), with what last touched the player. One line per such death.
 static function LogUnexplainedDeath(Pawn Killed, Pawn Killer, name DmgType)
 {
 	local EightballTouchLog T;
+	local EightballFallLog F;
 	local TeleportDeathCredit C;
-	local string Touched, Credit, DmgName, BotInfo;
+	local string Touched, Credit, DmgName, BotInfo, Fall;
 
 	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills || Killed == None
 		|| Killed.PlayerReplicationInfo == None)
@@ -255,11 +268,19 @@ static function LogUnexplainedDeath(Pawn Killed, Pawn Killer, name DmgType)
 		return;
 	if (SelfEffect(Killed, DmgType) > 0)
 		return;
+	// v1.10: explained by the victim's own teleport or black hole (own line sent).
+	if (SelfTagEffect(Killed) > 0 && DmgType != 'Suicided' && DmgType != 'dropped')
+		return;
 
 	Touched = "blackhole=none push=none teleport=none hit=none";
 	foreach Killed.AllActors(class'Rainbow.EightballTouchLog', T)
 		if (T.Victim == Killed && !T.bDeleteMe)
 			Touched = T.Describe();
+
+	// v1.10: how their fall began (EightballFallLog).
+	Fall = "fall=untracked";
+	foreach Killed.AllActors(class'Rainbow.EightballFallLog', F)
+		Fall = F.Describe(Killed);
 
 	Credit = "none";
 	C = FindCredit(Killed);
@@ -287,6 +308,7 @@ static function LogUnexplainedDeath(Pawn Killed, Pawn Killer, name DmgType)
 		$ " falling=" $ string(Killed.Physics == PHYS_Falling)
 		$ " " $ BotInfo
 		$ " " $ Touched
+		$ " " $ Fall
 		$ " credit=" $ Credit
 		$ " time=" $ string(Killed.Level.TimeSeconds),
 		'EightballKill'
@@ -334,6 +356,77 @@ static function TagCredit(Pawn Victim, Pawn Killer, float Duration, name DmgType
 		C.InitCredit(Victim, Killer, Duration, DmgType, Effect, Source);
 }
 
+// v1.10: your own teleport or black hole moved you. If you then die with no
+// killer before the usual credit ends (15 s, or 3 s after landing), you get
+// your own line ("You teleported yourself somewhere fatal."). No score change:
+// the death stays a suicide. A newer teleport, push or pull by anyone replaces it.
+static function TagSelf(Pawn Victim, int Effect, name Source)
+{
+	local TeleportDeathCredit C;
+
+	if (Victim == None || Victim.Health <= 0 || !Victim.bIsPlayer || Victim.PlayerReplicationInfo == None)
+		return;
+
+	if (Effect == 8)
+		NoteTouch(Victim, Victim, 2);
+
+	C = FindCredit(Victim);
+	if (C == None)
+		C = Victim.Spawn(class'Rainbow.TeleportDeathCredit',,, Victim.Location);
+	if (C != None)
+		C.InitCredit(Victim, Victim, 15.0, 'None', Effect, Source);
+}
+
+// v1.10: the effect of a running self tag (0 = none).
+static function int SelfTagEffect(Pawn Killed)
+{
+	local TeleportDeathCredit C;
+
+	C = FindCredit(Killed);
+	if (C != None && C.Killer == Killed && !C.CreditOver())
+		return C.CreditEffect;
+	return 0;
+}
+
+// v1.10: a hit from another player that lands while you are in the air, or
+// knocks you off your feet, is credited if you then die with no killer before
+// the credit ends: "You knocked X to their death." (Live 2026-12-04: rockets
+// and lava balls knocked bots off DM-Phobos and DM-Barricade with no credit.)
+// Any hit that moves you counts, but this credit ends half a second after you
+// are back on solid ground (not 3 s), so only a fall that starts right away is
+// credited. (Live 2026-12-04: rockets with momentum 491-753 knocked bots off
+// DM-SpaceNoxx within 0.03 s and were missed at the first cut-off of 2000.)
+static function NoteAirHit(Pawn Victim, Pawn By, vector Momentum)
+{
+	local TeleportDeathCredit C;
+
+	if (Victim == None || By == None || By == Victim || Victim.Health <= 0 || !Victim.bIsPlayer)
+		return;
+	if (Victim.Physics != PHYS_Falling && VSize(Momentum) <= 0)
+		return;
+	// A teleport, push or black hole (anyone's, your own too) that is why they
+	// are falling keeps its credit: a stray hit on the way down does not take it.
+	C = FindCredit(Victim);
+	if (C != None && C.CreditSource != 'MidAirHit' && !C.CreditOver())
+		return;
+	TagCredit(Victim, By, 15.0, 'RainbowPushDamage', 9, 'MidAirHit');
+	C = FindCredit(Victim);
+	if (C != None && C.Killer == By && C.CreditSource == 'MidAirHit')
+		C.LandedGrace = 0.5;
+}
+
+// v1.10, logging only: every Color Eightball shot (who fired, which kind),
+// so each kill line can be checked against the shot that caused it.
+static function LogShot(Pawn Shooter, Actor Shot)
+{
+	if (!class'Rainbow.Color_Eightball'.default.bLogEightballKills || Shooter == None || Shot == None
+		|| Shooter.PlayerReplicationInfo == None)
+		return;
+	Log("EightballShot shooter=" $ Shooter.PlayerReplicationInfo.PlayerName
+		$ " shot=" $ string(Shot.Class.Name)
+		$ " time=" $ string(Shooter.Level.TimeSeconds), 'EightballKill');
+}
+
 // Asked by the mutator first, for every death: true = hold this death for one
 // frame so it can be re-applied with the shooter as killer.
 static function bool HoldForCredit(Pawn Killed, Pawn Killer, name DmgType)
@@ -372,6 +465,9 @@ static function NoteSelfDeath(Pawn Killed, name DmgType)
 	local int Effect;
 
 	Effect = SelfEffect(Killed, DmgType);
+	// v1.10: or a fall your own teleport or black hole started (not a typed suicide).
+	if (Effect == 0 && DmgType != 'Suicided' && DmgType != 'dropped')
+		Effect = SelfTagEffect(Killed);
 	if (Effect == 0 || Killed.PlayerReplicationInfo == None)
 		return;
 

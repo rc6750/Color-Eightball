@@ -44,9 +44,9 @@ defaultproperties
 	LifeSpan=1.500000
 	DrawType=DT_Mesh
 	Style=STY_Translucent
-	Mesh=LodMesh'Rainbow.ShockWavem'
-	Texture=Texture'Rainbow.Skins.Shockt1'
-	Skin=Texture'Rainbow.Skins.Shockt1'
+	Mesh=LodMesh'Botpack.ShockWavem'
+	Texture=Texture'Botpack.Skins.ShocktT1'
+	Skin=Texture'Botpack.Skins.ShocktT1'
 	bUnlit=True
 	AmbientGlow=255
 	bNetTemporary=True

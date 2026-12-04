@@ -10,6 +10,10 @@ var int NumSplash;
 var vector SpawnPoint;
 var bool bOnGround;
 var vector SurfaceNormal;
+// v1.10: the lava ball is UnrealShare's own explosion frames (s_Exp001-016),
+// stepped here in each player's game instead of 16 copies inside Rainbow.u.
+var Texture LavaFrames[16];
+var float LavaFrameRate, LavaClock;
 
 simulated function PostBeginPlay()
 {
@@ -174,6 +178,9 @@ simulated function Tick(float DeltaTime)
      if (Level.NetMode == NM_DedicatedServer)
           return;
 
+     LavaClock += DeltaTime;
+     Texture = LavaFrames[int(LavaClock * LavaFrameRate) & 15];  // 16 frames, looping
+
      // spawn occasional smoke puff behind the projectile
      if (FRand() < 0.03)
           Spawn(class'Botpack.UT_SpriteSmokePuff',,, Location - Normal(Velocity) * 18);
@@ -198,7 +205,24 @@ defaultproperties
 
      DrawType=DT_Sprite
      Style=STY_Translucent
-     Texture=Texture'Rainbow.LavaASMDAlt.LavaASMDAlt_a00'
+     Texture=Texture'UnrealShare.s_Exp001'
+     LavaFrames(0)=Texture'UnrealShare.s_Exp001'
+     LavaFrames(1)=Texture'UnrealShare.s_Exp002'
+     LavaFrames(2)=Texture'UnrealShare.s_Exp003'
+     LavaFrames(3)=Texture'UnrealShare.s_Exp004'
+     LavaFrames(4)=Texture'UnrealShare.s_Exp005'
+     LavaFrames(5)=Texture'UnrealShare.s_Exp006'
+     LavaFrames(6)=Texture'UnrealShare.s_Exp007'
+     LavaFrames(7)=Texture'UnrealShare.s_Exp008'
+     LavaFrames(8)=Texture'UnrealShare.s_Exp009'
+     LavaFrames(9)=Texture'UnrealShare.s_Exp010'
+     LavaFrames(10)=Texture'UnrealShare.s_Exp011'
+     LavaFrames(11)=Texture'UnrealShare.s_Exp012'
+     LavaFrames(12)=Texture'UnrealShare.s_Exp013'
+     LavaFrames(13)=Texture'UnrealShare.s_Exp014'
+     LavaFrames(14)=Texture'UnrealShare.s_Exp015'
+     LavaFrames(15)=Texture'UnrealShare.s_Exp016'
+     LavaFrameRate=25.000000
      DrawScale=0.400000
      bUnlit=True
 

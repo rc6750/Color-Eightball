@@ -42,6 +42,7 @@ static function string GetString(
 			case 6: return "You melted yourself.";
 			case 7: return "You crushed yourself with your own black hole.";
 			case 8: return "You teleported yourself somewhere fatal.";
+			case 10: return "Your own black hole flung you to your death.";
 		}
 		return "";
 	}

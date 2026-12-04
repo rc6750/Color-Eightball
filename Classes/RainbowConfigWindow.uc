@@ -3,7 +3,7 @@
 //=============================================================================
 class RainbowConfigWindow expands UWindowFramedWindow;
 
-const VERSION = "1.09";
+const VERSION = "1.10";
 
 function BeginPlay()
 {

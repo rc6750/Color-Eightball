@@ -5,85 +5,10 @@
 //=============================================================================
 class Color_Eightball extends TournamentWeapon;
 
-#exec MESH IMPORT MESH=C_Eightm ANIVFILE=MODELS\Eightm_a.3D  DATAFILE=MODELS\Eightm_d.3D X=0 Y=0 Z=0
-#exec MESH ORIGIN MESH=C_Eightm X=0 Y=0 Z=0 YAW=-64 ROLL=0
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=All      STARTFRAME=0   NUMFRAMES=169
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Select   STARTFRAME=0   NUMFRAMES=20 RATE=33 GROUP=Select
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Still    STARTFRAME=19  NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Idle     STARTFRAME=19  NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Fire1    STARTFRAME=20  NUMFRAMES=8
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Load1    STARTFRAME=28  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Rotate1  STARTFRAME=35  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Load2    STARTFRAME=42  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Fire2    STARTFRAME=49  NUMFRAMES=11
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Rotate2  STARTFRAME=60  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Load3    STARTFRAME=67  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Fire3    STARTFRAME=74  NUMFRAMES=10
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Rotate3  STARTFRAME=84  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Load4    STARTFRAME=91  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Fire4    STARTFRAME=98  NUMFRAMES=11
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Rotate4  STARTFRAME=109 NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Fire5    STARTFRAME=116 NUMFRAMES=13
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Fire6    STARTFRAME=130 NUMFRAMES=16
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Down     STARTFRAME=146 NUMFRAMES=11 
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Load5    STARTFRAME=157 NUMFRAMES=7  RATE=15 
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Rotate5  STARTFRAME=164 NUMFRAMES=7  RATE=15 
-#exec MESH SEQUENCE MESH=C_Eightm SEQ=Load6    STARTFRAME=171 NUMFRAMES=6  RATE=15 
-
-#exec MESHMAP SCALE MESHMAP=C_Eightm X=0.006 Y=0.006 Z=0.012
-#exec MESHMAP SETTEXTURE MESHMAP=C_Eightm NUM=0 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_Eightm NUM=1 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_Eightm NUM=2 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_Eightm NUM=3 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_Eightm Num=4 TEXTURE=Botpack.Ammocount.MiniAmmoled
-
-// left handed version
-#exec MESH IMPORT MESH=C_EightmL ANIVFILE=MODELS\Eightm_a.3D  DATAFILE=MODELS\Eightm_d.3D UNMIRROR=1 UNMIRRORTEX=4
-#exec MESH ORIGIN MESH=C_EightmL X=0 Y=0 Z=0 YAW=-64 ROLL=0
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=All      STARTFRAME=0   NUMFRAMES=169
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Select   STARTFRAME=0   NUMFRAMES=20 RATE=33 GROUP=Select
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Still    STARTFRAME=19  NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Idle     STARTFRAME=19  NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Fire1    STARTFRAME=20  NUMFRAMES=8
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Load1    STARTFRAME=28  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Rotate1  STARTFRAME=35  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Load2    STARTFRAME=42  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Fire2    STARTFRAME=49  NUMFRAMES=11
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Rotate2  STARTFRAME=60  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Load3    STARTFRAME=67  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Fire3    STARTFRAME=74  NUMFRAMES=10
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Rotate3  STARTFRAME=84  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Load4    STARTFRAME=91  NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Fire4    STARTFRAME=98  NUMFRAMES=11
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Rotate4  STARTFRAME=109 NUMFRAMES=7  RATE=15
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Fire5    STARTFRAME=116 NUMFRAMES=13
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Fire6    STARTFRAME=130 NUMFRAMES=16
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Down     STARTFRAME=146 NUMFRAMES=11 
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Load5    STARTFRAME=157 NUMFRAMES=7  RATE=15 
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Rotate5  STARTFRAME=164 NUMFRAMES=7  RATE=15 
-#exec MESH SEQUENCE MESH=C_EightmL SEQ=Load6    STARTFRAME=171 NUMFRAMES=6  RATE=15 
-
-#exec MESHMAP SCALE MESHMAP=C_EightmL X=0.006 Y=0.006 Z=0.012
-#exec MESHMAP SETTEXTURE MESHMAP=C_EightmL NUM=0 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_EightmL NUM=1 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_EightmL NUM=2 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=C_EightmL NUM=3 TEXTURE=Botpack.BoltHit.phit_a00
-#exec MESHMAP SETTEXTURE MESHMAP=EightmL Num=4 TEXTURE=Botpack.Ammocount.MiniAmmoled
-
-#exec MESH IMPORT MESH=C_Eight2Pick ANIVFILE=MODELS\Eight2Pick_a.3D DATAFILE=MODELS\Eight2Pick_d.3D X=0 Y=0 Z=0
-#exec MESH ORIGIN MESH=C_Eight2Pick X=0 Y=170 Z=0 YAW=64
-#exec MESH SEQUENCE MESH=C_eight2pick SEQ=All    STARTFRAME=0   NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_eight2pick SEQ=Still  STARTFRAME=0   NUMFRAMES=1
-#exec MESHMAP SCALE MESHMAP=C_eight2pick X=0.12 Y=0.12 Z=0.24
-#exec MESHMAP SETTEXTURE MESHMAP=C_eight2pick NUM=2 TEXTURE=Botpack.BoltHit.phit_a00
-
-// 3rd person perspective version
-#exec MESH IMPORT MESH=C_EightHand ANIVFILE=MODELS\Eight2Pick_a.3D DATAFILE=MODELS\Eight2Pick_d.3D
-#exec MESH ORIGIN MESH=C_EightHand X=-5 Y=-125 Z=-30 YAW=-64 
-#exec MESH SEQUENCE MESH=C_EightHand SEQ=All    STARTFRAME=0   NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_EightHand SEQ=Still  STARTFRAME=0   NUMFRAMES=1
-#exec MESHMAP SCALE MESHMAP=C_EightHand X=0.07 Y=0.07 Z=0.14
-#exec MESHMAP SETTEXTURE MESHMAP=C_EightHand NUM=2 TEXTURE=Botpack.BoltHit.phit_a00
+// v1.10: the launcher's models (first person, left handed, pickup, third person)
+// are UT's own (Botpack.Eightm, EightmL, Eight2Pick, EightHand), colored with
+// MultiSkins in defaultproperties and by EightballColorCycle. The ball colors
+// below are this mod's own textures.
 
 #exec TEXTURE IMPORT NAME=GoldASMDAlt_a00 FILE=textures\GoldASMDAlt_a00.PCX GROUP="GoldASMDAlt"
 #exec TEXTURE IMPORT NAME=GoldASMDAlt_a01 FILE=textures\GoldASMDAlt_a01.PCX GROUP="GoldASMDAlt"
@@ -115,22 +40,6 @@ class Color_Eightball extends TournamentWeapon;
 #exec TEXTURE IMPORT NAME=PurpleASMDAlt_a02 FILE=textures\PurpleASMDAlt_a02.pcx GROUP="PurpleASMDAlt"
 #exec TEXTURE IMPORT NAME=PurpleASMDAlt_a03 FILE=textures\PurpleASMDAlt_a03.pcx GROUP="PurpleASMDAlt"
 
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a00 FILE=textures\s_Exp001.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a01 FILE=textures\s_Exp002.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a02 FILE=textures\s_Exp003.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a03 FILE=textures\s_Exp004.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a04 FILE=textures\s_Exp005.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a05 FILE=textures\s_Exp006.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a06 FILE=textures\s_Exp007.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a07 FILE=textures\s_Exp008.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a08 FILE=textures\s_Exp009.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a09 FILE=textures\s_Exp010.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a10 FILE=textures\s_Exp011.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a11 FILE=textures\s_Exp012.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a12 FILE=textures\s_Exp013.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a13 FILE=textures\s_Exp014.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a14 FILE=textures\s_Exp015.PCX GROUP="LavaASMDAlt"
-#exec TEXTURE IMPORT NAME=LavaASMDAlt_a15 FILE=textures\s_Exp016.PCX GROUP="LavaASMDAlt"
 
 
 
@@ -141,6 +50,10 @@ var Actor LockedTarget, NewTarget, OldTarget;
 
 var() globalconfig bool bRedeemer;
 var() globalconfig bool bRandomizeLoadedRockets;
+// v1.10: the launcher and its rocket packs flash through the ball colors in
+// random order (each player's own setting; False keeps one steady glow).
+var() globalconfig bool bCycleColors;
+var EightballColorCycle ColorCycle;
 // v1.09: kill-message debug lines in the server log; off unless an admin turns it on.
 // (Renamed from bLogRainbowKillMessages so existing ini files start with it off.)
 var() globalconfig bool bLogEightballKills;
@@ -485,6 +398,19 @@ static function bool HandlePoolMutate(string MutateString, PlayerPawn Sender, bo
 	return false;
 }
 
+// v1.10: the color cycle runs in each player's own game only (nothing is sent
+// over the network); a dedicated server draws nothing, so it never starts one.
+simulated function PostBeginPlay()
+{
+	Super.PostBeginPlay();
+	if ( Level.NetMode != NM_DedicatedServer && default.bCycleColors && ColorCycle == None )
+	{
+		ColorCycle = Spawn(class'Rainbow.EightballColorCycle', self);
+		if ( ColorCycle != None )
+			ColorCycle.SetSlots(0, 3);
+	}
+}
+
 function setHand(float Hand)
 {
 	Super.SetHand(Hand);
@@ -492,9 +418,9 @@ function setHand(float Hand)
 	if ( Hand == 0 )
 		PlayerViewOffset.Y = 0;
 	if ( Hand == 1 )
-		Mesh = mesh(DynamicLoadObject("Rainbow.C_EightML", class'Mesh'));
+		Mesh = mesh(DynamicLoadObject("Botpack.EightmL", class'Mesh'));
 	else
-		Mesh = mesh'C_EightM';
+		Mesh = mesh'Botpack.Eightm';
 }
 
 function BecomeItem()
@@ -1360,6 +1286,7 @@ state FireRockets
 				if ( LockedTarget != None )
 				{
 					s = Spawn( class 'Rainbow.ColorSeekingRocket',, '', FireLocation,FireRot);
+					class'Rainbow.RainbowKillMessageHelper'.static.LogShot(Pawn(Owner), s);  // v1.10, logging only
 					if (s != None)
 					{
 						s.Seeking = LockedTarget;
@@ -1373,6 +1300,7 @@ state FireRockets
 					if ( bRandomizeLoadedRockets )
 						RocketClass = PickRainbowProjectile();
 					rp = Spawn(RocketClass,, '', FireLocation,FireRot);
+					class'Rainbow.RainbowKillMessageHelper'.static.LogShot(Pawn(Owner), rp);  // v1.10, logging only
 					if ( rp != None && Angle > 0 )
 						rp.Velocity *= (0.9 + 0.2 * FRand());
 				}
@@ -1380,6 +1308,7 @@ state FireRockets
 			else 
 			{
 				g = Spawn( class 'Rainbow.Color_Grenade',, '', FireLocation,AdjustedAim);
+				class'Rainbow.RainbowKillMessageHelper'.static.LogShot(Pawn(Owner), g);  // v1.10, logging only
 				if (g != None)
 				{
 					g.NumExtraGrenades = DupRockets;
@@ -1475,15 +1404,20 @@ defaultproperties
      PickupMessage="You got the Color Eightball Launcher."
      ItemName="Color Eightball Launcher"
      PlayerViewOffset=(X=2.400000,Y=-1.000000,Z=-2.200000)
-     PlayerViewMesh=LodMesh'Rainbow.C_Eightm'
+     PlayerViewMesh=LodMesh'Botpack.Eightm'
      PlayerViewScale=2.000000
      BobDamping=0.975000
-     PickupViewMesh=LodMesh'Rainbow.C_Eight2Pick'
-     ThirdPersonMesh=LodMesh'Rainbow.C_EightHand'
+     PickupViewMesh=LodMesh'Botpack.Eight2Pick'
+     ThirdPersonMesh=LodMesh'Botpack.EightHand'
      StatusIcon=Texture'Botpack.Icons.Use8ball'
      PickupSound=Sound'UnrealShare.Pickups.WeaponPickup'
      Icon=Texture'Botpack.Icons.Use8ball'
-     Mesh=LodMesh'Rainbow.C_Eight2Pick'
+     Mesh=LodMesh'Botpack.Eight2Pick'
+     MultiSkins(0)=Texture'Botpack.BoltHit.phit_a00'
+     MultiSkins(1)=Texture'Botpack.BoltHit.phit_a00'
+     MultiSkins(2)=Texture'Botpack.BoltHit.phit_a00'
+     MultiSkins(3)=Texture'Botpack.BoltHit.phit_a00'
+     bCycleColors=True
      bNoSmooth=False
      CollisionHeight=10.000000
 }

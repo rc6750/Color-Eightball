@@ -116,6 +116,11 @@ function TeleportPawnRandom(Pawn P)
 	// (v1.09: shared with the Purple push; credits only a real death).
 	if (Instigator != None && P != None && P != Instigator && P.Health > 0)
 		class'Rainbow.RainbowKillMessageHelper'.static.TagCredit(P, Instigator, 15.0, 'RainbowTeleportDamage', 8, 'TeleportDeathCredit');
+	// v1.10: caught by your own teleport (its radius includes the shooter): a
+	// fatal landing gets your own line. Live 2026-12-04: 14 of 33 unexplained
+	// deaths on DM-Phobos and DM-Barricade were players dropped over nothing.
+	else if (Instigator != None && P == Instigator && P.Health > 0)
+		class'Rainbow.RainbowKillMessageHelper'.static.TagSelf(P, 8, 'TeleportDeathCredit');
 
 	NewRot = P.Rotation;
 	NewRot.Pitch = 0;

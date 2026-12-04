@@ -15,6 +15,11 @@
 // longer than MaxTime (15 s: falls into space on DM-SpaceNoxx take 5-10 s; at
 // 8 s, live 2026-12-03, ten push victims died just after the credit ended).
 // A newer teleport, push or black hole pull replaces the shooter.
+//
+// v1.10: also used for a player's own teleport or black hole (Killer = the
+// victim): never held or re-credited (HoldDeath refuses Killer == Victim), it
+// only picks the victim's own line (RainbowKillMessageHelper.TagSelf). And a
+// hit from another player in the air is credited the same way (NoteAirHit).
 //=============================================================================
 class TeleportDeathCredit extends Actor;
 
@@ -48,6 +53,7 @@ function InitCredit(Pawn V, Pawn K, float Duration, name DmgType, int Effect, na
 	TagTime          = Level.TimeSeconds;
 	MaxTime          = Duration;
 	LandedTime       = 0;
+	LandedGrace      = default.LandedGrace;  // v1.10: a mid-air hit shortens it (NoteAirHit)
 
 	SetTimer(0.1, true);
 }

@@ -17,12 +17,16 @@ function PostBeginPlay()
 		// v1.09, logging only: see who hit whom (EightballTouchLog).
 		Level.Game.RegisterDamageMutator(Self);
 	}
+	// v1.10, logging only: how falls begin (EightballFallLog).
+	class'Rainbow.RainbowKillMessageHelper'.static.StartFallLog(Self);
 }
 
 function MutatorTakeDamage(out int ActualDamage, Pawn Victim, Pawn InstigatedBy, out Vector HitLocation,
 	out Vector Momentum, name DamageType)
 {
 	class'Rainbow.RainbowKillMessageHelper'.static.NoteHit(Victim, InstigatedBy, DamageType, Momentum);
+	// v1.10: a hit in the air (or one that knocks you up) is credited for a fatal fall.
+	class'Rainbow.RainbowKillMessageHelper'.static.NoteAirHit(Victim, InstigatedBy, Momentum);
 
 	if (NextDamageMutator != None)
 		NextDamageMutator.MutatorTakeDamage(ActualDamage, Victim, InstigatedBy, HitLocation, Momentum, DamageType);

@@ -3,18 +3,14 @@
 //=============================================================================
 class Color_Grenade extends Projectile;
 
-#exec MESH IMPORT MESH=C_UTGrenade ANIVFILE=MODELS\UTGrenade_a.3D DATAFILE=MODELS\UTGrenade_d.3D X=0 Y=0 Z=0
-#exec MESH ORIGIN MESH=C_UTGrenade X=0 Y=0 Z=0 YAW=-64
 
-#exec MESH SEQUENCE MESH=C_UTGrenade SEQ=All       STARTFRAME=0   NUMFRAMES=1
-#exec MESH SEQUENCE MESH=C_UTGrenade SEQ=WingIn    STARTFRAME=0   NUMFRAMES=1
 
-#exec MESHMAP SCALE MESHMAP=C_UTGrenade X=2.2 Y=2.2 Z=4.3 YAW=128
-#exec MESHMAP SETTEXTURE MESHMAP=C_UTGrenade NUM=1 TEXTURE=Botpack.FlakGlow.fglow_a00
 
 var bool bCanHitOwner, bHitWater;
 var float Count, SmokeRate;
 var int NumExtraGrenades;
+// v1.10: the grenade takes the launcher's random colors too (EightballColorCycle).
+var EightballColorCycle ColorCycle;
 
 simulated function PostBeginPlay()
 {
@@ -23,6 +19,12 @@ simulated function PostBeginPlay()
 	Super.PostBeginPlay();
 	if ( Level.NetMode != NM_DedicatedServer )
 		PlayAnim('WingIn');
+	if ( Level.NetMode != NM_DedicatedServer && class'Rainbow.Color_Eightball'.default.bCycleColors && ColorCycle == None )
+	{
+		ColorCycle = Spawn(class'Rainbow.EightballColorCycle', self);
+		if ( ColorCycle != None )
+			ColorCycle.SetSlots(1, 1);
+	}
 	SetTimer(2.5+FRand()*0.5,false);                  //Grenade begins unarmed
 
 	if ( Role == ROLE_Authority )
@@ -167,7 +169,8 @@ defaultproperties
      Physics=PHYS_Falling
      RemoteRole=ROLE_SimulatedProxy
      AnimSequence=WingIn
-     Mesh=LodMesh'Rainbow.C_UTGrenade'
+     Mesh=LodMesh'Botpack.UTGrenade'
+     MultiSkins(1)=Texture'Botpack.FlakGlow.fglow_a00'
      DrawScale=0.020000
      AmbientGlow=64
      bUnlit=True
